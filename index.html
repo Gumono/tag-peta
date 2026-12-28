@@ -75,14 +75,12 @@ const valTeks=t=>[t.kebun&&"Kebun "+t.kebun,t.afd&&"Afd "+t.afd,t.blok&&"Blok "+
 const dbBlok=()=>{try{return JSON.parse(ingat("dbBlok")||"[]")}catch(e){return[]}};
 async function ambilDatabase(url,kunci){const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,aksi:"database"})})).json();
  if(!r.ok)throw new Error(r.error);if(!Array.isArray(r.data)||!r.data.length)throw new Error("Data kosong. Pasang skrip versi terbaru.");ingat("dbBlok",JSON.stringify(r.data));return r.data.length}
-function perbaruiDatabase(){if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google.");
- form(`<b>Ambil database blok</b><label>URL aplikasi web Apps Script<input id="gu" value="${esc(ingat("gsUrl"))}"></label><label>Kunci<input id="gk" type="password" value="${esc(ingat("gsKey"))}"></label>`,()=>{
-  const url=$("#gu").value.trim(),kunci=$("#gk").value;
-  if(!url.startsWith("https://script.google.com/")||!url.endsWith("/exec"))return"URL harus dari script.google.com dan berakhiran /exec.";
-  if(!kunci)return"Isi kunci yang sama dengan di skrip.";
-  ingat("gsUrl",url);ingat("gsKey",kunci);
-  setTimeout(async()=>{msg("Mengambil database…");try{msg(`${await ambilDatabase(url,kunci)} blok tersimpan di HP.`)}catch(e){msg(`Database belum terambil. (${e.message})`)}})});
- $("#ok").textContent="Ambil"}
+function akunSheets(){const url=ingat("gsUrl"),kunci=ingat("gsKey");
+ if(url.startsWith("https://script.google.com/")&&url.endsWith("/exec")&&kunci)return{url,kunci};
+ msg("Isi URL aplikasi web Apps Script (berakhiran /exec) dan Kunci di Pengaturan (⚙︎ di halaman Peta saya).");return null}
+async function perbaruiDatabase(){if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google.");
+ const a=akunSheets();if(!a)return;msg("Mengambil database…");
+ try{const n=await ambilDatabase(a.url,a.kunci);if(!cur&&tab=="set")setelan();msg(`${n} blok tersimpan di HP.`)}catch(e){msg(`Database belum terambil. (${e.message})`)}}
 function validasi(p,manual){const v=p.val||{},db=manual?[]:dbBlok(),isi=(id,l,x)=>`<label>${l}<input id="${id}" value="${esc(x||"")}" autocomplete="off"></label>`,pil=(id,l)=>`<label>${l}<select id="${id}"></select></label>`;
  form(`<b>Validasi peta</b><p>${esc(p.name)}</p>${db.length?pil("vk","Kebun")+pil("va","Afd")+pil("vb","Nama blok")+'<button id="vm">Ketik manual</button>':isi("vk","Kebun",v.kebun)+isi("va","Afd",v.afd)+isi("vb","Nama blok",v.blok)+(manual?"":'<button id="vd">Ambil daftar kebun dari database</button>')}`,()=>{
   const kebun=$("#vk").value.trim(),afd=$("#va").value.trim(),blok=$("#vb").value.trim();
@@ -166,12 +164,7 @@ function tandaiHapus(p,tags){const url=ingat("gsUrl"),kunci=ingat("gsKey");if(!u
 function sheets(all){
  if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google. Gunakan berkas tag-peta-sheets.html yang dibuka lewat hosting sendiri, misalnya GitHub Pages.");
  if(!all.length)return msg("Belum ada tag untuk dikirim.");
- form(`<b>Kirim tag ke Google Sheets</b><p>Hanya tag yang belum terunggah yang dikirim.</p><label>URL aplikasi web Apps Script<input id="gu" value="${esc(ingat("gsUrl")||"")}"></label><label>Kunci<input id="gk" type="password" value="${esc(ingat("gsKey")||"")}"></label>`,()=>{
-  const url=$("#gu").value.trim(),kunci=$("#gk").value;
-  if(!url.startsWith("https://script.google.com/")||!url.endsWith("/exec"))return"URL harus dari script.google.com dan berakhiran /exec.";
-  if(!kunci)return"Isi kunci yang sama dengan di skrip.";
-  ingat("gsUrl",url);ingat("gsKey",kunci);setTimeout(()=>{kirimHapus();kirim(url,kunci,all)})});
- $("#ok").textContent="Kirim"}
+ const a=akunSheets();if(!a)return;kirimHapus();kirim(a.url,a.kunci,all)}
 const idTag=(p,t)=>p.id+"_"+Date.parse(t.time);
 const dataTag=async(kunci,p,t)=>JSON.stringify({kunci,id:idTag(p,t),peta:p.name,kebun:t.kebun||"",afd:t.afd||"",blok:t.blok||"",kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,kondisi:t.jarak==null?"Jarak tidak tercatat":`Dalam radius ${BATAS_M/1000} km (jarak ${t.jarak} m dari posisi)`,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""});
 // APK baru: tag dimasukkan antrean, lalu dikirim layanan Android walau pindah aplikasi
@@ -205,7 +198,8 @@ const ikon=(p,c)=>`<svg viewBox="0 0 24 24"><path d="${p}" fill="${esc(c)}"/></s
 const pilih=(k,judul,c)=>`<div class="pilih">${judul}<div>${Object.entries(S).map(([v,[n,p]])=>`<button data-k="${k}" data-v="${v}" class="${(S[ingat(k)]?ingat(k):"bulat")==v?"on":""}">${ikon(p,c)}${n}</button>`).join("")}</div></div>`;
 function setelan(){const t=ingat("tema")||"gelap";
  $("#head").innerHTML='<button id="back" aria-label="Kembali">←</button><h1>Pengaturan</h1>';
- $("#main").innerHTML=`<div class="list set"><label>Database blok<small>${dbBlok().length} blok tersimpan di HP</small><button id="dbb">Ambil / perbarui database</button></label><label>Gunakan tema<select id="tema">${[["gelap","Gelap"],["terang","Terang"],["sistem","Pengaturan sistem"]].map(([v,n])=>`<option value="${v}"${v==t?" selected":""}>${n}</option>`).join("")}</select></label><label>Warna tanda bidik<small>Lingkaran di tengah peta</small><input type="color" id="bidik" value="${esc(ingat("bidik")||"#e3262f")}"></label><label>Warna lokasi saat ini<small>Titik posisi Anda di peta</small><input type="color" id="lok" value="${esc(ingat("lok")||"#2979ff")}"></label>${pilih("bentuk","Lambang tag","#4caf50")}${pilih("bentukLok","Lambang lokasi saat ini",ingat("lok")||"#2979ff")}<label>Getarkan saat diketuk<small>Getar singkat saat tombol ditekan, jika perangkat mendukung</small><input type="checkbox" id="getar"${ingat("getar")=="1"?" checked":""}></label></div>`;
+ $("#main").innerHTML=`<div class="list set"><label>URL aplikasi web Apps Script<small>Untuk upload data dan database blok</small><input id="gu" inputmode="url" autocomplete="off" value="${esc(ingat("gsUrl"))}"></label><label>Kunci<small>Sama dengan KUNCI di skrip</small><input id="gk" type="password" value="${esc(ingat("gsKey"))}"></label><label>Database blok<small>${dbBlok().length} blok tersimpan di HP</small><button id="dbb">Ambil / perbarui database</button></label><label>Gunakan tema<select id="tema">${[["gelap","Gelap"],["terang","Terang"],["sistem","Pengaturan sistem"]].map(([v,n])=>`<option value="${v}"${v==t?" selected":""}>${n}</option>`).join("")}</select></label><label>Warna tanda bidik<small>Lingkaran di tengah peta</small><input type="color" id="bidik" value="${esc(ingat("bidik")||"#e3262f")}"></label><label>Warna lokasi saat ini<small>Titik posisi Anda di peta</small><input type="color" id="lok" value="${esc(ingat("lok")||"#2979ff")}"></label>${pilih("bentuk","Lambang tag","#4caf50")}${pilih("bentukLok","Lambang lokasi saat ini",ingat("lok")||"#2979ff")}<label>Getarkan saat diketuk<small>Getar singkat saat tombol ditekan, jika perangkat mendukung</small><input type="checkbox" id="getar"${ingat("getar")=="1"?" checked":""}></label></div>`;
+ $("#gu").oninput=e=>ingat("gsUrl",e.target.value.trim());$("#gk").oninput=e=>ingat("gsKey",e.target.value);
  $("#back").onclick=()=>{tab="maps";render()};$("#dbb").onclick=e=>{e.preventDefault();perbaruiDatabase()};
  document.querySelectorAll(".pilih button").forEach(b=>b.onclick=()=>{ingat(b.dataset.k,b.dataset.v);b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x==b))});
  ["tema","bidik","lok","getar"].forEach(k=>$("#"+k).onchange=e=>{ingat(k,k=="getar"?(e.target.checked?"1":"0"):e.target.value);terapkan();if(k=="lok")document.querySelectorAll('[data-k="bentukLok"] path').forEach(p=>p.setAttribute("fill",e.target.value))})}
