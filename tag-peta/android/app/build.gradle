@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+def kunci = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'id.tagpeta'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'id.tagpeta'
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.${versionCode}"
+        buildConfigField 'String', 'ALAMAT', "\"${System.getenv('APP_URL') ?: ''}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (kunci) {
+            tetap {
+                storeFile file(kunci)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'tagpeta'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig kunci ? signingConfigs.tetap : signingConfigs.debug }
+    }
+}
+
+dependencies { implementation 'androidx.core:core:1.13.1' }
