@@ -27,8 +27,9 @@ nav{display:flex;background:var(--bar)}nav button{flex:1;background:none;color:v
 .cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:2px solid var(--bidik,#e3262f);border-radius:50%;pointer-events:none}
 .cross:after{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;background:var(--bidik,#e3262f)}
 @media (max-width:600px){.cross{width:28px;height:28px;margin:-14px}.cross:after{left:10px;top:10px}}
+#foot:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:6px 10px}#akurasi{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:700;background:var(--bar);color:var(--tx);box-shadow:0 1px 4px #0006}#akurasi.hijau{background:#2e7d32;color:#fff}#akurasi.kuning{background:#ffca28;color:#111}#akurasi.merah{background:#c62828;color:#fff}
 .float{position:absolute;bottom:14px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
-#me{right:14px;width:50px;height:50px;border-radius:50%;background:var(--bar);font-size:24px;padding:0}
+#view~#me.on{background:#2979ff;color:#fff}#me{right:14px;width:50px;height:50px;border-radius:50%;background:var(--bar);font-size:24px;padding:0}
 footer{background:var(--bar);padding:10px;text-align:center;font-size:13px}
 dialog{background:var(--bar);color:var(--tx);border:0;border-radius:14px;width:min(92vw,420px);padding:16px}
 dialog::backdrop{background:#0009}
@@ -42,7 +43,7 @@ nav[hidden]{display:none}#strip{position:absolute;left:8px;top:8px;max-width:80%
 .err{color:#ff8a80;min-height:1.2em}
 table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}td small{display:block;color:var(--mut)}td img{width:48px;height:48px;object-fit:cover}td button{display:block;padding:5px 8px;margin-bottom:4px}i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 </style></head><body>
-<header id="head"></header><main id="main"></main><footer id="foot" hidden></footer>
+<header id="head"></header><main id="main"></main><footer id="foot" hidden><div id="akurasi" role="status"></div><span id="koor"></span></footer>
 <nav id="nav"><button data-t="maps">Peta saya</button><button data-t="tags">Daftar tag</button></nav>
 <input type="file" id="file" accept="application/pdf,image/*" hidden>
 <dialog id="dlg"></dialog>
@@ -59,7 +60,15 @@ function save(m){try{db&&db.transaction("maps","readwrite").objectStore("maps").
 function msg(t){const d=$("#dlg");d.innerHTML=`<p>${esc(t)}</p><div class="act"><button class="pri">Tutup</button></div>`;d.querySelector("button").onclick=()=>d.close();d.open||d.showModal()}
 function form(html,ok){const d=$("#dlg");d.innerHTML=html+`<div class="err"></div><div class="act"><button id="no">Batal</button><button id="ok" class="pri">Simpan</button></div>`;d.open||d.showModal();$("#no").onclick=()=>d.close();$("#ok").onclick=()=>{const e=ok();e?d.querySelector(".err").textContent=e:d.close()}}
 
+let pantauAkurasi=null;
+function stopAkurasi(){if(pantauAkurasi!=null)navigator.geolocation.clearWatch(pantauAkurasi);pantauAkurasi=null}
+// Kartu akurasi GPS: hijau 0-5 m, kuning di atas 5 sampai 10 m, merah di atas 10 m
+function akurasi(){stopAkurasi();const k=$("#akurasi"),tulis=(t,w)=>{k.textContent=t;k.className=w||""};
+ if(!navigator.geolocation)return tulis("GPS tidak tersedia");
+ tulis("Mencari GPS…");
+ pantauAkurasi=navigator.geolocation.watchPosition(p=>{const m=Math.round(p.coords.accuracy);tulis(`Akurasi ±${m} m`,m<=5?"hijau":m<=10?"kuning":"merah")},()=>tulis("GPS tidak terbaca"),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
 function render(){
+ if(!cur)stopAkurasi();
  $("#nav").hidden=!!cur||tab=="set";$("#foot").hidden=!cur;
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));
  const h=$("#head"),m=$("#main");
@@ -98,20 +107,20 @@ async function geoPDF(buf,vp){try{const{PDFDocument,PDFName}=PDFLib,doc=await PD
  if(!best)return null;const{b,g,l}=best,p=[];for(let i=0;i+1<g.length&&i+1<l.length;i+=2){const[x,y]=vp.convertToViewportPoint(b[0]+l[i]*(b[2]-b[0]),b[1]+l[i+1]*(b[3]-b[1]));p.push({x,y,lat:g[i],lon:g[i+1]})}
  if(p.length<3)return null;const c={lon:fit(p,"lon"),lat:fit(p,"lat")};return [...c.lon,...c.lat].every(Number.isFinite)?c:null}catch(e){return null}}
 const center=()=>{const v=$("#view");return{x:(v.clientWidth/2-T.x)/T.s,y:(v.clientHeight/2-T.y)/T.s}};
-function draw(){$("#layer").style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;const v=$("#view"),i=$("#layer img"),pas=Math.min(v.clientWidth/i.naturalWidth,v.clientHeight/i.naturalHeight)||T.s;$("#layer").style.setProperty("--k",Math.min(1.6,Math.max(.45,Math.sqrt(pas/T.s)))/T.s);const c=center(),g=toGeo(c.x,c.y);$("#foot").textContent=g?g.lat+", "+g.lon:"Belum dikalibrasi"}
+function draw(){$("#layer").style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;const v=$("#view"),i=$("#layer img"),pas=Math.min(v.clientWidth/i.naturalWidth,v.clientHeight/i.naturalHeight)||T.s;$("#layer").style.setProperty("--k",Math.min(1.6,Math.max(.45,Math.sqrt(pas/T.s)))/T.s);const c=center(),g=toGeo(c.x,c.y);$("#koor").textContent=g?g.lat+", "+g.lon:"Belum dikalibrasi"}
 function zoom(f,cx,cy){const s=Math.min(8,Math.max(.1,T.s*f));f=s/T.s;T.x=cx-(cx-T.x)*f;T.y=cy-(cy-T.y)*f;T.s=s}
 function mapView(){
  $("#head").innerHTML=`<button id="back" aria-label="Kembali">←</button><h1>${esc(cur.name)}</h1><button id="up">Upload data</button><button id="lst">Tag</button><button id="cal">Kalibrasi</button>`;
  $("#main").innerHTML=`<div id="view"><div id="layer"><img src="${cur.img}" alt="Peta"></div></div><div class="cross"></div><details id="strip" open></details><button class="float" id="tagbtn">Tambah tag</button><button class="float" id="me" aria-label="Posisiku">◎</button>`;
- const v=$("#view"),img=v.querySelector("img"),pts=new Map();
+ const v=$("#view"),img=v.querySelector("img"),pts=new Map();ikut=false;let geser=0;
  img.onload=()=>{if(!T.s){T.s=Math.min(v.clientWidth/img.naturalWidth,v.clientHeight/img.naturalHeight);T.x=(v.clientWidth-img.naturalWidth*T.s)/2;T.y=(v.clientHeight-img.naturalHeight*T.s)/2}pins();draw()};
- v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+ v.onpointerdown=e=>{if(!pts.size)geser=0;v.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
  v.onpointerup=v.onpointercancel=e=>pts.delete(e.pointerId);
  v.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
   if(pts.size==1){T.x+=n[0]-o[0];T.y+=n[1]-o[1]}else{const p=[...pts].find(a=>a[0]!=e.pointerId)[1],r=v.getBoundingClientRect(),d=Math.hypot(o[0]-p[0],o[1]-p[1]);d&&zoom(Math.hypot(n[0]-p[0],n[1]-p[1])/d,(n[0]+p[0])/2-r.left,(n[1]+p[1])/2-r.top)}
-  pts.set(e.pointerId,n);draw()};
- v.onwheel=e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:.87,e.clientX-r.left,e.clientY-r.top);draw()};
- $("#back").onclick=()=>{cur=null;render()};$("#cal").onclick=calib;$("#up").onclick=()=>sheets(maps.flatMap(p=>p.tags.map(t=>({p,t}))));$("#lst").onclick=mapTags;$("#tagbtn").onclick=tag;$("#me").onclick=locate;
+  pts.set(e.pointerId,n);if(pts.size==1){geser+=Math.hypot(n[0]-o[0],n[1]-o[1]);geser>8&&setIkut(false)}else geser=9;draw();pts.size>1&&pusat()};
+ v.onwheel=e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:.87,e.clientX-r.left,e.clientY-r.top);draw();pusat()};
+ $("#back").onclick=()=>{cur=null;render()};$("#cal").onclick=calib;$("#up").onclick=()=>sheets(maps.flatMap(p=>p.tags.map(t=>({p,t}))));$("#lst").onclick=mapTags;$("#tagbtn").onclick=tag;$("#me").onclick=locate;akurasi();
 }
 const ingat=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return""}};
 function sheets(all){
@@ -146,24 +155,27 @@ const rekap=t=>`<table><tr><th>Kategori</th><th>Jumlah</th></tr>${Object.keys(C)
 function mapTags(){const d=$("#dlg");
  d.innerHTML=`<b>Daftar tag di peta ini</b>${rekap(cur.tags)}${cur.tags.length?`<table><tr><th>No</th><th>Kategori dan catatan</th><th>Foto</th><th></th></tr>${cur.tags.map((t,i)=>`<tr><td>${i+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small><small>${t.lat?t.lat+", "+t.lon:"Tanpa koordinat"}</small></td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${i+1}">`:""}</td><td><button data-go="${i}">Lihat</button><button data-rm="${i}">Hapus</button></td></tr>`).join("")}</table>`:"<p>Belum ada tag di peta ini.</p>"}<div class="act"><button id="no" class="pri">Tutup</button></div>`;
  d.open||d.showModal();$("#no").onclick=()=>d.close();
- d.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=cur.tags[b.dataset.go],v=$("#view");T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw();d.close()});
+ d.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=cur.tags[b.dataset.go],v=$("#view");setIkut(false);T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw();d.close()});
  d.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const i=+b.dataset.rm;form(`<p>Hapus tag nomor ${i+1}?</p>`,()=>{cur.tags.splice(i,1);save(cur);pins();setTimeout(mapTags)});$("#ok").textContent="Hapus"})}
 function strip(){const s=$("#strip");s.innerHTML=`<summary>Tag (${cur.tags.length})</summary>`+(cur.tags.length?`<table><tr><th>No</th><th>Kategori</th><th>Koordinat</th><th>Foto</th></tr>${cur.tags.map((t,i)=>`<tr data-s="${i}" tabindex="0"><td>${i+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small></td><td>${t.lat?t.lat+"<br>"+t.lon:"Tanpa koordinat"}</td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${i+1}">`:""}</td></tr>`).join("")}</table>`:"<p>Belum ada tag.</p>");
- s.querySelectorAll("[data-s]").forEach(r=>r.onclick=()=>{const t=cur.tags[r.dataset.s],v=$("#view");T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw()})}
+ s.querySelectorAll("[data-s]").forEach(r=>r.onclick=()=>{const t=cur.tags[r.dataset.s],v=$("#view");setIkut(false);T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw()})}
 function pins(){strip();const l=$("#layer");$("#lst").textContent=`Tag (${cur.tags.length})`;l.querySelectorAll(".pin").forEach(p=>p.remove());
  const add=(x,y,c,key)=>{const d=document.createElement("div"),[,path,ax,ay]=S[ingat(key)]||S.bulat,px=ax*26/24,py=ay*26/24;d.className="pin";d.style.cssText=`left:${x-px}px;top:${y-py}px;transform-origin:${px}px ${py}px`;d.innerHTML=ikon(path,c);l.append(d);return d};
  cur.tags.forEach(t=>add(t.x,t.y,C[t.cat],"bentuk"));cur.me&&(add(cur.me.x,cur.me.y,ingat("lok")||"#2979ff","bentukLok").id="aku");putar()}
 const gps=(ok)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>msg("GPS tidak bisa diakses di tampilan ini. Izinkan lokasi, atau isi koordinat manual saat kalibrasi."),{enableHighAccuracy:true,timeout:15000}):msg("Perangkat ini tidak menyediakan GPS.");
-let arahHP=null,pantau=null;
+let arahHP=null,pantau=null,ikut=false;
+// Mode ikuti: peta digeser agar posisi GPS tepat di lingkaran bidik
+function setIkut(v){ikut=v;const b=$("#me");b&&b.classList.toggle("on",v)}
+function pusat(){const v=$("#view");if(!ikut||!v||!cur||!cur.me)return;T.x=v.clientWidth/2-cur.me.x*T.s;T.y=v.clientHeight/2-cur.me.y*T.s;draw()}
 function sensor(e){let h=e.webkitCompassHeading;if(h==null){if(!e.absolute||e.alpha==null)return;h=360-e.alpha}arahHP=(h+((screen.orientation&&screen.orientation.angle)||0))%360;putar()}
 function kompas(){const D=window.DeviceOrientationEvent;if(!D)return;const pasang=()=>{addEventListener("deviceorientationabsolute",sensor);addEventListener("deviceorientation",sensor)};D.requestPermission?D.requestPermission().then(r=>r=="granted"&&pasang()).catch(()=>{}):pasang()}
 function putar(){const s=cur&&document.querySelector("#aku svg");if(!s||arahHP==null||ingat("bentukLok")!="panah")return;let utara=0;if(cur.cal){const g=toGeo(cur.me.x,cur.me.y),a=toPx(+g.lat,+g.lon),b=toPx(+g.lat+.001,+g.lon);utara=Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI}s.style.transform=`rotate(${arahHP+utara}deg)`}
 function locate(){if(!cur.cal)return msg("Kalibrasi peta dulu agar posisi GPS bisa ditampilkan.");kompas();if(!navigator.geolocation)return msg("Perangkat ini tidak menyediakan GPS.");
- if(pantau!=null)navigator.geolocation.clearWatch(pantau);const peta=cur;let awal=true;
+ if(pantau!=null)navigator.geolocation.clearWatch(pantau);const peta=cur;let awal=true;setIkut(true);pusat();
  pantau=navigator.geolocation.watchPosition(p=>{if(cur!==peta){navigator.geolocation.clearWatch(pantau);return}const{x,y}=toPx(p.coords.latitude,p.coords.longitude),i=$("#layer img"),v=$("#view");
-  if(x<0||y<0||x>i.naturalWidth||y>i.naturalHeight){if(awal)msg("Posisi Anda di luar area peta ini.");awal=false;return}
-  cur.me={x,y};if(awal){T.x=v.clientWidth/2-x*T.s;T.y=v.clientHeight/2-y*T.s;awal=false;pins();draw()}else{const d=$("#aku");if(!d)return pins();const[,,ax,ay]=S[ingat("bentukLok")]||S.bulat;d.style.left=x-ax*26/24+"px";d.style.top=y-ay*26/24+"px";putar()}},
-  ()=>{if(awal){msg("GPS tidak bisa diakses di tampilan ini. Izinkan lokasi, atau coba lewat hosting sendiri.");awal=false}},{enableHighAccuracy:true,timeout:15000})}
+  if(x<0||y<0||x>i.naturalWidth||y>i.naturalHeight){if(awal)msg("Posisi Anda di luar area peta ini.");awal=false;setIkut(false);return}
+  cur.me={x,y};if(awal){awal=false;pins();pusat()}else{pusat();const d=$("#aku");if(!d)return pins();const[,,ax,ay]=S[ingat("bentukLok")]||S.bulat;d.style.left=x-ax*26/24+"px";d.style.top=y-ay*26/24+"px";putar()}},
+  e=>{e.code==1&&setIkut(false);if(awal){msg("GPS tidak bisa diakses di tampilan ini. Izinkan lokasi, atau coba lewat hosting sendiri.");awal=false}},{enableHighAccuracy:true,timeout:15000})}
 function calib(){
  const p=center(),n=cur.tmp?2:1;
  form(`<b>Titik kalibrasi ${n} dari 2</b><p>Lingkaran merah harus tepat di titik yang koordinatnya Anda ketahui.${n==2?" Pilih titik yang jauh secara diagonal dari titik 1.":""}</p><label>Lintang<input id="la" inputmode="text"></label><label>Bujur<input id="lo" inputmode="text"></label><button id="g">Isi dari GPS</button>`,()=>{
