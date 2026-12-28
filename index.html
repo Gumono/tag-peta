@@ -125,7 +125,7 @@ function sheets(all){
  $("#ok").textContent="Kirim"}
 async function kirim(url,kunci,all){let n=0;
  try{for(const{p,t}of all){msg(`Mengirim ${n+1} dari ${all.length}…`);
-   const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,id:p.id+"_"+Date.parse(t.time),peta:p.name,kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""})})).json();
+   const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,id:p.id+"_"+Date.parse(t.time),peta:p.name,kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,kondisi:t.jarak==null?"Jarak tidak tercatat":`Dalam radius ${BATAS_M/1000} km (jarak ${t.jarak} m dari posisi)`,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""})})).json();
    if(!r.ok)throw new Error(r.error);n++}
   msg(`${n} tag sudah ada di Google Sheets.`)}
  catch(e){msg(`Terkirim ${n} dari ${all.length} tag. Periksa internet, URL, dan kunci, lalu kirim lagi. (${e.message})`)}}
@@ -189,13 +189,13 @@ function tag(){
  navigator.geolocation.getCurrentPosition(pos=>{if(batal())return;const{latitude:la,longitude:lo}=pos.coords,u=toPx(la,lo),g=toGeo(p.x,p.y),m=jarak(la,lo,+g.lat,+g.lon);
   if(luar(u.x,u.y))return msg(JAUH+"Posisi Anda berada di luar peta.");
   if(m>BATAS_M)return msg(JAUH+`Jarak Anda ke titik tag ${(m/1000).toFixed(1)} km, batasnya ${BATAS_M/1000} km.`);
-  d.close();formTag(p)},
+  d.close();formTag(p,Math.round(m))},
   ()=>{batal()||msg("Lokasi tidak terbaca. Aktifkan GPS dan izinkan akses lokasi, lalu coba lagi.")},{enableHighAccuracy:true,timeout:15000,maximumAge:5000})}
-function formTag(p){
+function formTag(p,jarakM){
  let cat="",photo="",busy=false;
  form(`<b>Tag lokasi ini</b><div class="cat">${Object.keys(C).map(k=>`<button style="--c:${C[k]}" data-c="${k}">${k}</button>`).join("")}</div><div id="ph" hidden><label><span id="pl">Foto</span><input type="file" id="pf" accept="image/*" capture="environment"></label></div><label><span id="kl">Keterangan</span><textarea id="nt" rows="2"></textarea></label>`,()=>{
   if(!cat)return"Pilih kategori dulu.";if(busy)return"Foto masih diproses.";if(cat!="Sesuai"&&!photo)return"Tambahkan foto untuk kategori "+cat+".";if(cat=="Lainnya"&&!$("#nt").value.trim())return"Isi keterangan untuk kategori Lainnya.";
-  cur.tags.push({...p,...toGeo(p.x,p.y),cat,note:$("#nt").value,photo:cat=="Sesuai"?"":photo,time:new Date().toISOString()});save(cur);pins()});
+  cur.tags.push({...p,...toGeo(p.x,p.y),cat,note:$("#nt").value,photo:cat=="Sesuai"?"":photo,time:new Date().toISOString(),jarak:jarakM});save(cur);pins()});
  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("on",x==b));$("#ph").hidden=cat=="Sesuai";$("#pl").textContent="Foto (wajib)";$("#kl").textContent=cat=="Lainnya"?"Keterangan (wajib)":"Keterangan"});
  $("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;busy=true;photo="";try{photo=await shrink(await readURL(f),1200)}catch(x){$(".err").textContent="Foto tidak bisa dibaca. Pilih foto lain."}busy=false};
 }
