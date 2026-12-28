@@ -177,8 +177,22 @@ function calib(){
 }
 function shrink(src,max){return new Promise((r,j)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.85))};i.onerror=j;i.src=src})}
 const readURL=f=>new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});
+const BATAS_M=2000,JAUH="Anda terlalu jauh. ";
+const jarak=(a,b,c,d)=>Math.hypot(c-a,(d-b)*Math.cos(a*Math.PI/180))*111320;
 function tag(){
- const p=center();let cat="",photo="",busy=false;
+ const p=center(),i=$("#layer img"),peta=cur,luar=(x,y)=>x<0||y<0||x>i.naturalWidth||y>i.naturalHeight;
+ if(luar(p.x,p.y))return msg(JAUH+"Titik tag berada di luar peta.");
+ if(window.claude)return formTag(p);
+ if(!cur.cal)return msg("Kalibrasi peta dulu sebelum menambah tag.");
+ if(!navigator.geolocation)return msg("Perangkat ini tidak menyediakan GPS.");
+ msg("Memeriksa lokasi Anda…");const d=$("#dlg"),tanda=d.firstElementChild,batal=()=>cur!==peta||!d.open||d.firstElementChild!==tanda;
+ navigator.geolocation.getCurrentPosition(pos=>{if(batal())return;const{latitude:la,longitude:lo}=pos.coords,u=toPx(la,lo),g=toGeo(p.x,p.y),m=jarak(la,lo,+g.lat,+g.lon);
+  if(luar(u.x,u.y))return msg(JAUH+"Posisi Anda berada di luar peta.");
+  if(m>BATAS_M)return msg(JAUH+`Jarak Anda ke titik tag ${(m/1000).toFixed(1)} km, batasnya ${BATAS_M/1000} km.`);
+  d.close();formTag(p)},
+  ()=>{batal()||msg("Lokasi tidak terbaca. Aktifkan GPS dan izinkan akses lokasi, lalu coba lagi.")},{enableHighAccuracy:true,timeout:15000,maximumAge:5000})}
+function formTag(p){
+ let cat="",photo="",busy=false;
  form(`<b>Tag lokasi ini</b><div class="cat">${Object.keys(C).map(k=>`<button style="--c:${C[k]}" data-c="${k}">${k}</button>`).join("")}</div><div id="ph" hidden><label><span id="pl">Foto</span><input type="file" id="pf" accept="image/*" capture="environment"></label></div><label><span id="kl">Keterangan</span><textarea id="nt" rows="2"></textarea></label>`,()=>{
   if(!cat)return"Pilih kategori dulu.";if(busy)return"Foto masih diproses.";if(cat!="Sesuai"&&!photo)return"Tambahkan foto untuk kategori "+cat+".";if(cat=="Lainnya"&&!$("#nt").value.trim())return"Isi keterangan untuk kategori Lainnya.";
   cur.tags.push({...p,...toGeo(p.x,p.y),cat,note:$("#nt").value,photo:cat=="Sesuai"?"":photo,time:new Date().toISOString()});save(cur);pins()});
