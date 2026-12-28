@@ -132,9 +132,18 @@ function sheets(all){
   if(!kunci)return"Isi kunci yang sama dengan di skrip.";
   ingat("gsUrl",url);ingat("gsKey",kunci);setTimeout(()=>kirim(url,kunci,all))});
  $("#ok").textContent="Kirim"}
+const idTag=(p,t)=>p.id+"_"+Date.parse(t.time);
+const dataTag=async(kunci,p,t)=>JSON.stringify({kunci,id:idTag(p,t),peta:p.name,kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,kondisi:t.jarak==null?"Jarak tidak tercatat":`Dalam radius ${BATAS_M/1000} km (jarak ${t.jarak} m dari posisi)`,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""});
+// APK baru: tag dimasukkan antrean, lalu dikirim layanan Android walau pindah aplikasi
+async function antrekan(url,kunci,all){let n=0;
+ try{for(const{p,t}of all){msg(`Menyiapkan ${n+1} dari ${all.length}… Jangan pindah aplikasi dulu.`);
+   if(!Android.antre(idTag(p,t),url,await dataTag(kunci,p,t)))throw new Error("memori HP penuh?");n++}
+  Android.mulaiUnggah();msg(`${n} tag sedang dikirim di latar belakang. Anda boleh pindah aplikasi. Lihat hasilnya di notifikasi.`)}
+ catch(e){n&&Android.mulaiUnggah();msg(`Hanya ${n} dari ${all.length} tag yang masuk antrean. Coba lagi. (${e.message})`)}}
 async function kirim(url,kunci,all){let n=0;
+ if(window.Android&&Android.antre)return antrekan(url,kunci,all);
  try{for(const{p,t}of all){msg(`Mengirim ${n+1} dari ${all.length}…`);
-   const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,id:p.id+"_"+Date.parse(t.time),peta:p.name,kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,kondisi:t.jarak==null?"Jarak tidak tercatat":`Dalam radius ${BATAS_M/1000} km (jarak ${t.jarak} m dari posisi)`,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""})})).json();
+   const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:await dataTag(kunci,p,t)})).json();
    if(!r.ok)throw new Error(r.error);n++}
   msg(`${n} tag sudah ada di Google Sheets.`)}
  catch(e){msg(`Terkirim ${n} dari ${all.length} tag. Periksa internet, URL, dan kunci, lalu kirim lagi. (${e.message})`)}}

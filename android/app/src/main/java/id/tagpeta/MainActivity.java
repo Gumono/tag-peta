@@ -86,6 +86,13 @@ public class MainActivity extends Activity {
         web.loadUrl(BuildConfig.ALAMAT);
     }
 
+    // Lanjutkan antrean unggah yang belum selesai
+    @Override
+    protected void onResume() {
+        super.onResume();
+        UnggahService.mulai(this);
+    }
+
     @Override
     protected void onActivityResult(int kode, int hasil, Intent data) {
         if (kode != 1 || hasilBerkas == null) return;
@@ -114,6 +121,27 @@ public class MainActivity extends Activity {
     }
 
     private class Jembatan {
+        @JavascriptInterface
+        public boolean antre(String id, String url, String data) {
+            try {
+                UnggahService.simpan(MainActivity.this, id, url, data);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void mulaiUnggah() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+                }
+                UnggahService.mulai(MainActivity.this);
+            });
+        }
+
         @JavascriptInterface
         public void simpanCSV(String isi) {
             String nama = "tag-peta-" + System.currentTimeMillis() + ".csv";
