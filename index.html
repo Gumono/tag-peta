@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Tag Peta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Aplikasi peta lapangan bergaya gelap untuk mengunggah peta PDF, memberi tag sesuai, tidak sesuai, atau semak dengan foto, kalibrasi GPS, dan ekspor CSV.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#16181a;--bar:#23262a;--line:#34383d;--tx:#eef0f1;--mut:#9aa1a8;--or:#f39019;--bl:#6fa8ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px Roboto,system-ui,sans-serif;display:flex;flex-direction:column;max-width:600px;margin:auto}
+header{flex-wrap:wrap;background:var(--bar);display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:56px}
+h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:var(--tx);background:var(--line);border:0;border-radius:8px;padding:9px 13px;cursor:pointer}
+main{flex:1;position:relative;overflow:hidden;min-height:0}
+.list{height:100%;overflow:auto;padding-bottom:90px}
+.row{display:flex;gap:12px;padding:12px;border-bottom:1px solid var(--line);align-items:center;cursor:pointer}
+.row img{width:60px;height:48px;object-fit:cover;background:#fff;border-radius:3px}
+.row div{flex:1;min-width:0}.row small{display:block;color:var(--mut)}
+.empty{padding:40px 24px;color:var(--mut);text-align:center;line-height:1.7}
+.fab{position:absolute;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;background:var(--or);color:#111;font-size:30px;padding:0}
+nav{display:flex;background:var(--bar)}nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:14px}nav button.on{color:var(--bl)}
+#view{position:absolute;inset:0;background:#d9dcdf;touch-action:none}
+#layer{position:absolute;left:0;top:0;transform-origin:0 0}#layer img{display:block;max-width:none;pointer-events:none}
+.pin{position:absolute;width:26px;height:26px;transform:scale(var(--k))}.pin svg,.pilih svg{display:block;width:100%;height:100%;stroke:#fff;stroke-width:2.5;paint-order:stroke;filter:drop-shadow(0 0 1px #000)}
+.pilih{padding:14px 16px;border-bottom:1px solid var(--line)}.pilih div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.pilih button{border:2px solid transparent;font-size:12px}.pilih button.on{border-color:var(--or)}.pilih svg{width:26px;height:26px;margin:0 auto 4px}
+.cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border:2px solid var(--bidik,#e3262f);border-radius:50%;pointer-events:none}
+.cross:after{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;background:var(--bidik,#e3262f)}
+@media (max-width:600px){.cross{width:28px;height:28px;margin:-14px}.cross:after{left:10px;top:10px}}
+.float{position:absolute;bottom:14px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
+#me{right:14px;width:50px;height:50px;border-radius:50%;background:var(--bar);font-size:24px;padding:0}
+footer{background:var(--bar);padding:10px;text-align:center;font-size:13px}
+dialog{background:var(--bar);color:var(--tx);border:0;border-radius:14px;width:min(92vw,420px);padding:16px}
+dialog::backdrop{background:#0009}
+input,textarea{width:100%;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px;margin:5px 0 10px}
+.cat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.cat button{border:2px solid transparent;padding:10px 4px}.cat button.on{border-color:#fff;background:var(--c);color:#111}
+.act{display:flex;gap:8px;justify-content:flex-end}.pri{background:var(--or);color:#111}
+nav[hidden]{display:none}#strip{position:absolute;left:8px;top:8px;max-width:80%;max-height:42%;overflow:auto;background:var(--bg);opacity:.93;border:1px solid var(--line);border-radius:8px;font-size:12px}#strip summary{padding:8px 10px;cursor:pointer;font-weight:700}#strip table{margin:0;font-size:12px}#strip tr[data-s]{cursor:pointer}#strip td img{width:34px;height:34px}#strip p{margin:0;padding:0 10px 10px}
+.grup{padding:0 8px;overflow-x:auto}.grup h2{font-size:14px;margin:16px 0 0;overflow-wrap:anywhere}
+:root.terang{color-scheme:light;--bg:#fff;--bar:#eef0f2;--line:#d5d9de;--tx:#16181a;--mut:#5c646c;--bl:#1565c0}
+.set label{display:block;padding:14px 16px;border-bottom:1px solid var(--line)}.set small{display:block;color:var(--mut)}.set select{display:block;width:100%;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px;margin-top:6px}.set input{display:block;margin:8px 0 0}.set input[type=color]{width:64px;height:36px;padding:2px}.set input[type=checkbox]{width:22px;height:22px}
+.err{color:#ff8a80;min-height:1.2em}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}td small{display:block;color:var(--mut)}td img{width:48px;height:48px;object-fit:cover}td button{display:block;padding:5px 8px;margin-bottom:4px}i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+</style></head><body>
+<header id="head"></header><main id="main"></main><footer id="foot" hidden></footer>
+<nav id="nav"><button data-t="maps">Peta saya</button><button data-t="tags">Daftar tag</button></nav>
+<input type="file" id="file" accept="application/pdf,image/*" hidden>
+<dialog id="dlg"></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),C={"Sesuai":"#4caf50","Tidak sesuai":"#ef5350","Semak":"#ffca28","Lainnya":"#b388ff"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let maps=[],cur=null,tab="maps",db=null,T={x:0,y:0,s:1},downloads=null;
+window.claude&&window.claude.use("downloads").then(d=>downloads=d);
+function open_(){return new Promise(r=>{try{const q=indexedDB.open("tagpeta",1);q.onupgradeneeded=()=>q.result.createObjectStore("maps",{keyPath:"id"});q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function save(m){try{db&&db.transaction("maps","readwrite").objectStore("maps").put(m)}catch(e){msg("Penyimpanan gagal. Data hanya bertahan sampai halaman ditutup.")}}
+function msg(t){const d=$("#dlg");d.innerHTML=`<p>${esc(t)}</p><div class="act"><button class="pri">Tutup</button></div>`;d.querySelector("button").onclick=()=>d.close();d.open||d.showModal()}
+function form(html,ok){const d=$("#dlg");d.innerHTML=html+`<div class="err"></div><div class="act"><button id="no">Batal</button><button id="ok" class="pri">Simpan</button></div>`;d.open||d.showModal();$("#no").onclick=()=>d.close();$("#ok").onclick=()=>{const e=ok();e?d.querySelector(".err").textContent=e:d.close()}}
+
+function render(){
+ $("#nav").hidden=!!cur||tab=="set";$("#foot").hidden=!cur;
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));
+ const h=$("#head"),m=$("#main");
+ if(cur){mapView();return}
+ if(tab=="set")return setelan();
+ if(tab=="maps"){h.innerHTML='<h1>Peta saya</h1><button id="set" aria-label="Pengaturan">⚙︎</button>';$("#set").onclick=()=>{tab="set";render()};
+  m.innerHTML=`<div class="list">${maps.map((p,i)=>`<div class="row" data-i="${i}" tabindex="0"><img src="${p.img}" alt=""><div>${esc(p.name)}<small>${p.tags.length} tag, ${p.cal?"sudah":"belum"} dikalibrasi</small></div><button data-del="${i}">Hapus</button></div>`).join("")||'<div class="empty">Belum ada peta.<br>Tekan + untuk unggah PDF atau gambar.<br><br><button id="demo">Coba peta contoh</button></div>'}</div><button class="fab" aria-label="Unggah peta">+</button>`;
+  m.querySelector(".fab").onclick=()=>$("#file").click();
+  m.querySelectorAll(".row").forEach(r=>r.onclick=()=>{cur=maps[r.dataset.i];T.s=0;render()});
+  if($("#demo"))$("#demo").onclick=demo;
+  m.querySelectorAll("[data-del]").forEach(b=>{b.onkeydown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();const p=maps[b.dataset.del];form(`<p>Hapus peta "${esc(p.name)}" beserta ${p.tags.length} tag di dalamnya? Data yang dihapus tidak bisa dikembalikan.</p>`,()=>{maps.splice(maps.indexOf(p),1);try{db&&db.transaction("maps","readwrite").objectStore("maps").delete(p.id)}catch(x){}render()});$("#ok").textContent="Hapus"}});
+ }else{h.innerHTML='<h1>Daftar tag</h1><button id="up">Unggah</button><button id="gs">Kirim ke Sheets</button><button id="csv">Ekspor CSV</button>';
+  const all=maps.flatMap(p=>p.tags.map(t=>({p,t})));
+  m.innerHTML=`<div class="list">${maps.filter(p=>p.tags.length).map(p=>`<section class="grup"><h2>${esc(p.name)} (${p.tags.length} tag)</h2>${rekap(p.tags)}<table><tr><th>No</th><th>Kategori</th><th>Koordinat</th><th>Foto</th><th>Aksi</th></tr>${p.tags.map((t,n)=>`<tr><td>${n+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small></td><td>${t.lat?t.lat+"<br>"+t.lon:"Tanpa koordinat"}</td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${n+1}">`:""}</td><td><button data-i="${all.findIndex(a=>a.t===t)}">Hapus</button></td></tr>`).join("")}</table></section>`).join("")||'<div class="empty">Belum ada tag. Buka peta lalu tekan Tambah tag.</div>'}</div>`;
+  m.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const{p,t}=all[b.dataset.i];form("<p>Hapus tag ini?</p>",()=>{p.tags.splice(p.tags.indexOf(t),1);save(p);render()});$("#ok").textContent="Hapus"});
+  $("#csv").onclick=()=>csv(all);$("#gs").onclick=()=>sheets(all);$("#up").onclick=()=>$("#file").click();
+ }
+}
+async function csv(all){
+ if(!all.length)return msg("Belum ada tag untuk diekspor.");
+ const q=v=>{v=String(v??"");if(/^[=+@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const data=[["peta","kategori","catatan","lat","lon","waktu","ada_foto"],...all.map(({p,t})=>[p.name,t.cat,t.note,t.lat,t.lon,t.time,t.photo?"ya":"tidak"])].map(r=>r.map(q).join(",")).join("\n");
+ if(window.Android){Android.simpanCSV(data)}
+ else if(downloads){try{await downloads.save({filename:"tag-peta.csv",data})}catch(e){msg("CSV tidak tersimpan. Tekan Ekspor CSV untuk mencoba lagi.")}}
+ else if(!window.claude){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([data],{type:"text/csv"}));l.download="tag-peta.csv";l.click()}
+ else{msg("Salin isi CSV di bawah ini.");const a=document.createElement("textarea");a.rows=8;a.value=data;$("#dlg").prepend(a)}
+}
+const two=(a,b)=>{const k=(b.lon-a.lon)/(b.x-a.x),j=(b.lat-a.lat)/(b.y-a.y);return{lon:[k,0,a.lon-k*a.x],lat:[0,j,a.lat-j*a.y]}};
+const M=()=>Array.isArray(cur.cal)?two(...cur.cal):cur.cal;
+const toGeo=(x,y)=>{if(!cur.cal)return null;const m=M(),f=r=>(r[0]*x+r[1]*y+r[2]).toFixed(6);return{lat:f(m.lat),lon:f(m.lon)}};
+const toPx=(lat,lon)=>{const{lon:[a,b,c],lat:[d,e,f]}=M(),q=a*e-b*d;return{x:(e*(lon-c)-b*(lat-f))/q,y:(a*(lat-f)-d*(lon-c))/q}};
+function fit(p,k){const av=f=>p.reduce((s,q)=>s+f(q),0)/p.length,mx=av(q=>q.x),my=av(q=>q.y),mv=av(q=>q[k]),S=f=>p.reduce((s,q)=>s+f(q.x-mx,q.y-my,q[k]-mv),0);
+ const xx=S(x=>x*x),xy=S((x,y)=>x*y),yy=S((x,y)=>y*y),xv=S((x,y,v)=>x*v),yv=S((x,y,v)=>y*v),d=xx*yy-xy*xy,a=(xv*yy-yv*xy)/d,b=(yv*xx-xv*xy)/d;return[a,b,mv-a*mx-b*my]}
+async function geoPDF(buf,vp){try{const{PDFDocument,PDFName}=PDFLib,doc=await PDFDocument.load(buf,{ignoreEncryption:true,updateMetadata:false}),get=(d,k)=>d.lookup(PDFName.of(k)),nums=a=>Array.from({length:a.size()},(_,i)=>a.lookup(i).asNumber()),V=get(doc.getPage(0).node,"VP");if(!V)return null;
+ let best=null,area=0;for(let i=0;i<V.size();i++){const v=V.lookup(i),me=get(v,"Measure");if(!me||!get(me,"GPTS"))continue;const b=nums(get(v,"BBox")),s=Math.abs((b[2]-b[0])*(b[3]-b[1]));if(s>area){area=s;best={b,g:nums(get(me,"GPTS")),l:get(me,"LPTS")?nums(get(me,"LPTS")):[0,1,0,0,1,0,1,1]}}}
+ if(!best)return null;const{b,g,l}=best,p=[];for(let i=0;i+1<g.length&&i+1<l.length;i+=2){const[x,y]=vp.convertToViewportPoint(b[0]+l[i]*(b[2]-b[0]),b[1]+l[i+1]*(b[3]-b[1]));p.push({x,y,lat:g[i],lon:g[i+1]})}
+ if(p.length<3)return null;const c={lon:fit(p,"lon"),lat:fit(p,"lat")};return [...c.lon,...c.lat].every(Number.isFinite)?c:null}catch(e){return null}}
+const center=()=>{const v=$("#view");return{x:(v.clientWidth/2-T.x)/T.s,y:(v.clientHeight/2-T.y)/T.s}};
+function draw(){$("#layer").style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;const v=$("#view"),i=$("#layer img"),pas=Math.min(v.clientWidth/i.naturalWidth,v.clientHeight/i.naturalHeight)||T.s;$("#layer").style.setProperty("--k",Math.min(1.6,Math.max(.45,Math.sqrt(pas/T.s)))/T.s);const c=center(),g=toGeo(c.x,c.y);$("#foot").textContent=g?g.lat+", "+g.lon:"Belum dikalibrasi"}
+function zoom(f,cx,cy){const s=Math.min(8,Math.max(.1,T.s*f));f=s/T.s;T.x=cx-(cx-T.x)*f;T.y=cy-(cy-T.y)*f;T.s=s}
+function mapView(){
+ $("#head").innerHTML=`<button id="back" aria-label="Kembali">←</button><h1>${esc(cur.name)}</h1><button id="up">Unggah</button><button id="lst">Tag</button><button id="cal">Kalibrasi</button>`;
+ $("#main").innerHTML=`<div id="view"><div id="layer"><img src="${cur.img}" alt="Peta"></div></div><div class="cross"></div><details id="strip" open></details><button class="float" id="tagbtn">Tambah tag</button><button class="float" id="me" aria-label="Posisiku">◎</button>`;
+ const v=$("#view"),img=v.querySelector("img"),pts=new Map();
+ img.onload=()=>{if(!T.s){T.s=Math.min(v.clientWidth/img.naturalWidth,v.clientHeight/img.naturalHeight);T.x=(v.clientWidth-img.naturalWidth*T.s)/2;T.y=(v.clientHeight-img.naturalHeight*T.s)/2}pins();draw()};
+ v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+ v.onpointerup=v.onpointercancel=e=>pts.delete(e.pointerId);
+ v.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+  if(pts.size==1){T.x+=n[0]-o[0];T.y+=n[1]-o[1]}else{const p=[...pts].find(a=>a[0]!=e.pointerId)[1],r=v.getBoundingClientRect(),d=Math.hypot(o[0]-p[0],o[1]-p[1]);d&&zoom(Math.hypot(n[0]-p[0],n[1]-p[1])/d,(n[0]+p[0])/2-r.left,(n[1]+p[1])/2-r.top)}
+  pts.set(e.pointerId,n);draw()};
+ v.onwheel=e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:.87,e.clientX-r.left,e.clientY-r.top);draw()};
+ $("#back").onclick=()=>{cur=null;render()};$("#cal").onclick=calib;$("#up").onclick=()=>$("#file").click();$("#lst").onclick=mapTags;$("#tagbtn").onclick=tag;$("#me").onclick=locate;
+}
+const ingat=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return""}};
+function sheets(all){
+ if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google. Gunakan berkas tag-peta-sheets.html yang dibuka lewat hosting sendiri, misalnya GitHub Pages.");
+ if(!all.length)return msg("Belum ada tag untuk dikirim.");
+ form(`<b>Kirim ${all.length} tag ke Google Sheets</b><label>URL aplikasi web Apps Script<input id="gu" value="${esc(ingat("gsUrl")||"")}"></label><label>Kunci<input id="gk" type="password" value="${esc(ingat("gsKey")||"")}"></label>`,()=>{
+  const url=$("#gu").value.trim(),kunci=$("#gk").value;
+  if(!url.startsWith("https://script.google.com/")||!url.endsWith("/exec"))return"URL harus dari script.google.com dan berakhiran /exec.";
+  if(!kunci)return"Isi kunci yang sama dengan di skrip.";
+  ingat("gsUrl",url);ingat("gsKey",kunci);setTimeout(()=>kirim(url,kunci,all))});
+ $("#ok").textContent="Kirim"}
+async function kirim(url,kunci,all){let n=0;
+ try{for(const{p,t}of all){msg(`Mengirim ${n+1} dari ${all.length}…`);
+   const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,id:p.id+"_"+Date.parse(t.time),peta:p.name,kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""})})).json();
+   if(!r.ok)throw new Error(r.error);n++}
+  msg(`${n} tag sudah ada di Google Sheets.`)}
+ catch(e){msg(`Terkirim ${n} dari ${all.length} tag. Periksa internet, URL, dan kunci, lalu kirim lagi. (${e.message})`)}}
+const gelap=matchMedia("(prefers-color-scheme: dark)");
+function terapkan(){const t=ingat("tema")||"gelap",r=document.documentElement;r.classList.toggle("terang",t=="terang"||(t=="sistem"&&!gelap.matches));r.style.setProperty("--bidik",ingat("bidik")||"#e3262f")}
+terapkan();gelap.addEventListener("change",terapkan);
+document.addEventListener("click",e=>{ingat("getar")=="1"&&e.target.closest("button")&&navigator.vibrate&&navigator.vibrate(30)});
+const S={bulat:["Bulat","M12 3a9 9 0 1 0 .01 0Z",12,12],kotak:["Kotak","M4 4h16v16H4Z",12,12],segitiga:["Segitiga","M12 3 22 20H2Z",12,14],bintang:["Bintang","M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8Z",12,12],pin:["Pin","M12 22C7 16 4 12.5 4 9a8 8 0 0 1 16 0c0 3.500-3 7-8 13Z",12,22],bendera:["Bendera","M5 22V2l15 6-12 5v9Z",6.5,22],panah:["Panah","M12 2 20 21l-8-4-8 4Z",12,12],silang:["Silang","M5 2l7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7Z",12,12]};
+const ikon=(p,c)=>`<svg viewBox="0 0 24 24"><path d="${p}" fill="${esc(c)}"/></svg>`;
+const pilih=(k,judul,c)=>`<div class="pilih">${judul}<div>${Object.entries(S).map(([v,[n,p]])=>`<button data-k="${k}" data-v="${v}" class="${(S[ingat(k)]?ingat(k):"bulat")==v?"on":""}">${ikon(p,c)}${n}</button>`).join("")}</div></div>`;
+function setelan(){const t=ingat("tema")||"gelap";
+ $("#head").innerHTML='<button id="back" aria-label="Kembali">←</button><h1>Pengaturan</h1>';
+ $("#main").innerHTML=`<div class="list set"><label>Gunakan tema<select id="tema">${[["gelap","Gelap"],["terang","Terang"],["sistem","Pengaturan sistem"]].map(([v,n])=>`<option value="${v}"${v==t?" selected":""}>${n}</option>`).join("")}</select></label><label>Warna tanda bidik<small>Lingkaran di tengah peta</small><input type="color" id="bidik" value="${esc(ingat("bidik")||"#e3262f")}"></label><label>Warna lokasi saat ini<small>Titik posisi Anda di peta</small><input type="color" id="lok" value="${esc(ingat("lok")||"#2979ff")}"></label>${pilih("bentuk","Lambang tag","#4caf50")}${pilih("bentukLok","Lambang lokasi saat ini",ingat("lok")||"#2979ff")}<label>Getarkan saat diketuk<small>Getar singkat saat tombol ditekan, jika perangkat mendukung</small><input type="checkbox" id="getar"${ingat("getar")=="1"?" checked":""}></label></div>`;
+ $("#back").onclick=()=>{tab="maps";render()};
+ document.querySelectorAll(".pilih button").forEach(b=>b.onclick=()=>{ingat(b.dataset.k,b.dataset.v);b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x==b))});
+ ["tema","bidik","lok","getar"].forEach(k=>$("#"+k).onchange=e=>{ingat(k,k=="getar"?(e.target.checked?"1":"0"):e.target.value);terapkan();if(k=="lok")document.querySelectorAll('[data-k="bentukLok"] path').forEach(p=>p.setAttribute("fill",e.target.value))})}
+const rekap=t=>`<table><tr><th>Kategori</th><th>Jumlah</th></tr>${Object.keys(C).map(k=>`<tr><td><i style="background:${C[k]}"></i>${k}</td><td>${t.filter(x=>x.cat==k).length}</td></tr>`).join("")}<tr><th>Total</th><th>${t.length}</th></tr></table>`;
+function mapTags(){const d=$("#dlg");
+ d.innerHTML=`<b>Daftar tag di peta ini</b>${rekap(cur.tags)}${cur.tags.length?`<table><tr><th>No</th><th>Kategori dan catatan</th><th>Foto</th><th></th></tr>${cur.tags.map((t,i)=>`<tr><td>${i+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small><small>${t.lat?t.lat+", "+t.lon:"Tanpa koordinat"}</small></td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${i+1}">`:""}</td><td><button data-go="${i}">Lihat</button><button data-rm="${i}">Hapus</button></td></tr>`).join("")}</table>`:"<p>Belum ada tag di peta ini.</p>"}<div class="act"><button id="no" class="pri">Tutup</button></div>`;
+ d.open||d.showModal();$("#no").onclick=()=>d.close();
+ d.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=cur.tags[b.dataset.go],v=$("#view");T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw();d.close()});
+ d.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const i=+b.dataset.rm;form(`<p>Hapus tag nomor ${i+1}?</p>`,()=>{cur.tags.splice(i,1);save(cur);pins();setTimeout(mapTags)});$("#ok").textContent="Hapus"})}
+function strip(){const s=$("#strip");s.innerHTML=`<summary>Tag (${cur.tags.length})</summary>`+(cur.tags.length?`<table><tr><th>No</th><th>Kategori</th><th>Koordinat</th><th>Foto</th></tr>${cur.tags.map((t,i)=>`<tr data-s="${i}" tabindex="0"><td>${i+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small></td><td>${t.lat?t.lat+"<br>"+t.lon:"Tanpa koordinat"}</td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${i+1}">`:""}</td></tr>`).join("")}</table>`:"<p>Belum ada tag.</p>");
+ s.querySelectorAll("[data-s]").forEach(r=>r.onclick=()=>{const t=cur.tags[r.dataset.s],v=$("#view");T.s=Math.max(T.s,1);T.x=v.clientWidth/2-t.x*T.s;T.y=v.clientHeight/2-t.y*T.s;draw()})}
+function pins(){strip();const l=$("#layer");$("#lst").textContent=`Tag (${cur.tags.length})`;l.querySelectorAll(".pin").forEach(p=>p.remove());
+ const add=(x,y,c,key)=>{const d=document.createElement("div"),[,path,ax,ay]=S[ingat(key)]||S.bulat,px=ax*26/24,py=ay*26/24;d.className="pin";d.style.cssText=`left:${x-px}px;top:${y-py}px;transform-origin:${px}px ${py}px`;d.innerHTML=ikon(path,c);l.append(d);return d};
+ cur.tags.forEach(t=>add(t.x,t.y,C[t.cat],"bentuk"));cur.me&&(add(cur.me.x,cur.me.y,ingat("lok")||"#2979ff","bentukLok").id="aku");putar()}
+const gps=(ok)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>msg("GPS tidak bisa diakses di tampilan ini. Izinkan lokasi, atau isi koordinat manual saat kalibrasi."),{enableHighAccuracy:true,timeout:15000}):msg("Perangkat ini tidak menyediakan GPS.");
+let arahHP=null,pantau=null;
+function sensor(e){let h=e.webkitCompassHeading;if(h==null){if(!e.absolute||e.alpha==null)return;h=360-e.alpha}arahHP=(h+((screen.orientation&&screen.orientation.angle)||0))%360;putar()}
+function kompas(){const D=window.DeviceOrientationEvent;if(!D)return;const pasang=()=>{addEventListener("deviceorientationabsolute",sensor);addEventListener("deviceorientation",sensor)};D.requestPermission?D.requestPermission().then(r=>r=="granted"&&pasang()).catch(()=>{}):pasang()}
+function putar(){const s=cur&&document.querySelector("#aku svg");if(!s||arahHP==null||ingat("bentukLok")!="panah")return;let utara=0;if(cur.cal){const g=toGeo(cur.me.x,cur.me.y),a=toPx(+g.lat,+g.lon),b=toPx(+g.lat+.001,+g.lon);utara=Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI}s.style.transform=`rotate(${arahHP+utara}deg)`}
+function locate(){if(!cur.cal)return msg("Kalibrasi peta dulu agar posisi GPS bisa ditampilkan.");kompas();if(!navigator.geolocation)return msg("Perangkat ini tidak menyediakan GPS.");
+ if(pantau!=null)navigator.geolocation.clearWatch(pantau);const peta=cur;let awal=true;
+ pantau=navigator.geolocation.watchPosition(p=>{if(cur!==peta){navigator.geolocation.clearWatch(pantau);return}const{x,y}=toPx(p.coords.latitude,p.coords.longitude),i=$("#layer img"),v=$("#view");
+  if(x<0||y<0||x>i.naturalWidth||y>i.naturalHeight){if(awal)msg("Posisi Anda di luar area peta ini.");awal=false;return}
+  cur.me={x,y};if(awal){T.x=v.clientWidth/2-x*T.s;T.y=v.clientHeight/2-y*T.s;awal=false;pins();draw()}else{const d=$("#aku");if(!d)return pins();const[,,ax,ay]=S[ingat("bentukLok")]||S.bulat;d.style.left=x-ax*26/24+"px";d.style.top=y-ay*26/24+"px";putar()}},
+  ()=>{if(awal){msg("GPS tidak bisa diakses di tampilan ini. Izinkan lokasi, atau coba lewat hosting sendiri.");awal=false}},{enableHighAccuracy:true,timeout:15000})}
+function calib(){
+ const p=center(),n=cur.tmp?2:1;
+ form(`<b>Titik kalibrasi ${n} dari 2</b><p>Lingkaran merah harus tepat di titik yang koordinatnya Anda ketahui.${n==2?" Pilih titik yang jauh secara diagonal dari titik 1.":""}</p><label>Lintang<input id="la" inputmode="text"></label><label>Bujur<input id="lo" inputmode="text"></label><button id="g">Isi dari GPS</button>`,()=>{
+  const lat=parseFloat($("#la").value.replace(",",".")),lon=parseFloat($("#lo").value.replace(",","."));
+  if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))return"Isi lintang dan bujur dalam derajat desimal.";
+  const q={...p,lat,lon};
+  if(!cur.tmp){cur.tmp=q;setTimeout(()=>msg("Titik 1 tersimpan. Geser peta ke titik kedua, lalu tekan Kalibrasi lagi."));return}
+  const a=cur.tmp;if(Math.abs(a.x-q.x)<20||Math.abs(a.y-q.y)<20||a.lat==lat||a.lon==lon)return"Titik 2 terlalu sejajar dengan titik 1. Pilih titik diagonal.";
+  cur.cal=two(a,q);delete cur.tmp;delete cur.me;save(cur);pins();draw()});
+ $("#g").onclick=()=>gps(c=>{if($("#la")){$("#la").value=c.latitude.toFixed(6);$("#lo").value=c.longitude.toFixed(6)}});
+}
+function shrink(src,max){return new Promise((r,j)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",.85))};i.onerror=j;i.src=src})}
+const readURL=f=>new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});
+function tag(){
+ const p=center();let cat="",photo="",busy=false;
+ form(`<b>Tag lokasi ini</b><div class="cat">${Object.keys(C).map(k=>`<button style="--c:${C[k]}" data-c="${k}">${k}</button>`).join("")}</div><div id="ph" hidden><label><span id="pl">Foto</span><input type="file" id="pf" accept="image/*" capture="environment"></label></div><label><span id="kl">Keterangan</span><textarea id="nt" rows="2"></textarea></label>`,()=>{
+  if(!cat)return"Pilih kategori dulu.";if(busy)return"Foto masih diproses.";if(cat!="Sesuai"&&!photo)return"Tambahkan foto untuk kategori "+cat+".";if(cat=="Lainnya"&&!$("#nt").value.trim())return"Isi keterangan untuk kategori Lainnya.";
+  cur.tags.push({...p,...toGeo(p.x,p.y),cat,note:$("#nt").value,photo:cat=="Sesuai"?"":photo,time:new Date().toISOString()});save(cur);pins()});
+ document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("on",x==b));$("#ph").hidden=cat=="Sesuai";$("#pl").textContent="Foto (wajib)";$("#kl").textContent=cat=="Lainnya"?"Keterangan (wajib)":"Keterangan"});
+ $("#pf").onchange=async e=>{const f=e.target.files[0];if(!f)return;busy=true;photo="";try{photo=await shrink(await readURL(f),1200)}catch(x){$(".err").textContent="Foto tidak bisa dibaca. Pilih foto lain."}busy=false};
+}
+function add(name,img,cal){const m={id:Date.now(),name,img,cal,tags:[]};maps.unshift(m);save(m);if(cur||tab=="tags"){cur=m;T.s=0}render()}
+$("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value="";msg("Memuat peta…");
+ try{let url,cal=null;
+  if(/pdf$/i.test(f.name)||f.type=="application/pdf"){const buf=await f.arrayBuffer(),pg=await(await pdfjsLib.getDocument({data:buf.slice(0)}).promise).getPage(1),b=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(4,3000/Math.max(b.width,b.height))}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;url=c.toDataURL("image/jpeg",.9);cal=await geoPDF(buf,vp)}
+  else url=await shrink(await readURL(f),3000);
+  $("#dlg").close();add(f.name.replace(/\.\w+$/,""),url,cal);msg(cal?"Koordinat terbaca otomatis. Peta siap dipakai.":"Koordinat tidak ditemukan di berkas ini. Buka peta lalu tekan Kalibrasi.")}catch(x){msg("Berkas tidak bisa dibaca. Gunakan PDF tanpa kata sandi atau gambar JPG/PNG.")}};
+function demo(){const c=document.createElement("canvas");c.width=900;c.height=1200;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,900,1200);const col=["#2f7d5b","#8fb4e8","#f4ee3c","#f08a4b","#d45ab0","#a9b45a"];for(let i=0;i<12;i++){const x=60+(i%3)*260,y=80+(i/3|0)*270;g.fillStyle=col[i%6];g.fillRect(x,y,250,260);g.strokeStyle="#c98a00";g.lineWidth=4;g.strokeRect(x,y,250,260);g.fillStyle="#000";g.font="bold 30px sans-serif";g.fillText("Blok "+(i+1),x+70,y+135)}add("Peta contoh",c.toDataURL("image/jpeg",.9))}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+open_().then(d=>{db=d;if(!d)return render();const q=d.transaction("maps").objectStore("maps").getAll();q.onsuccess=()=>{maps=q.result.reverse();render()};q.onerror=render});
+if(!window.claude&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
