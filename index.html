@@ -71,11 +71,11 @@ function render(){
   m.querySelectorAll(".row").forEach(r=>r.onclick=()=>{cur=maps[r.dataset.i];T.s=0;render()});
   if($("#demo"))$("#demo").onclick=demo;
   m.querySelectorAll("[data-del]").forEach(b=>{b.onkeydown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();const p=maps[b.dataset.del];form(`<p>Hapus peta "${esc(p.name)}" beserta ${p.tags.length} tag di dalamnya? Data yang dihapus tidak bisa dikembalikan.</p>`,()=>{maps.splice(maps.indexOf(p),1);try{db&&db.transaction("maps","readwrite").objectStore("maps").delete(p.id)}catch(x){}render()});$("#ok").textContent="Hapus"}});
- }else{h.innerHTML='<h1>Daftar tag</h1><button id="up">Unggah</button><button id="gs">Kirim ke Sheets</button><button id="csv">Ekspor CSV</button>';
+ }else{h.innerHTML='<h1>Daftar tag</h1><button id="up">Upload data</button><button id="csv">Ekspor CSV</button>';
   const all=maps.flatMap(p=>p.tags.map(t=>({p,t})));
   m.innerHTML=`<div class="list">${maps.filter(p=>p.tags.length).map(p=>`<section class="grup"><h2>${esc(p.name)} (${p.tags.length} tag)</h2>${rekap(p.tags)}<table><tr><th>No</th><th>Kategori</th><th>Koordinat</th><th>Foto</th><th>Aksi</th></tr>${p.tags.map((t,n)=>`<tr><td>${n+1}</td><td><i style="background:${C[t.cat]}"></i>${t.cat}<small>${esc(t.note)}</small></td><td>${t.lat?t.lat+"<br>"+t.lon:"Tanpa koordinat"}</td><td>${t.photo?`<img src="${t.photo}" alt="Foto tag ${n+1}">`:""}</td><td><button data-i="${all.findIndex(a=>a.t===t)}">Hapus</button></td></tr>`).join("")}</table></section>`).join("")||'<div class="empty">Belum ada tag. Buka peta lalu tekan Tambah tag.</div>'}</div>`;
   m.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const{p,t}=all[b.dataset.i];form("<p>Hapus tag ini?</p>",()=>{p.tags.splice(p.tags.indexOf(t),1);save(p);render()});$("#ok").textContent="Hapus"});
-  $("#csv").onclick=()=>csv(all);$("#gs").onclick=()=>sheets(all);$("#up").onclick=()=>$("#file").click();
+  $("#csv").onclick=()=>csv(all);$("#up").onclick=()=>sheets(all);
  }
 }
 async function csv(all){
@@ -101,7 +101,7 @@ const center=()=>{const v=$("#view");return{x:(v.clientWidth/2-T.x)/T.s,y:(v.cli
 function draw(){$("#layer").style.transform=`translate(${T.x}px,${T.y}px) scale(${T.s})`;const v=$("#view"),i=$("#layer img"),pas=Math.min(v.clientWidth/i.naturalWidth,v.clientHeight/i.naturalHeight)||T.s;$("#layer").style.setProperty("--k",Math.min(1.6,Math.max(.45,Math.sqrt(pas/T.s)))/T.s);const c=center(),g=toGeo(c.x,c.y);$("#foot").textContent=g?g.lat+", "+g.lon:"Belum dikalibrasi"}
 function zoom(f,cx,cy){const s=Math.min(8,Math.max(.1,T.s*f));f=s/T.s;T.x=cx-(cx-T.x)*f;T.y=cy-(cy-T.y)*f;T.s=s}
 function mapView(){
- $("#head").innerHTML=`<button id="back" aria-label="Kembali">←</button><h1>${esc(cur.name)}</h1><button id="up">Unggah</button><button id="lst">Tag</button><button id="cal">Kalibrasi</button>`;
+ $("#head").innerHTML=`<button id="back" aria-label="Kembali">←</button><h1>${esc(cur.name)}</h1><button id="up">Upload data</button><button id="lst">Tag</button><button id="cal">Kalibrasi</button>`;
  $("#main").innerHTML=`<div id="view"><div id="layer"><img src="${cur.img}" alt="Peta"></div></div><div class="cross"></div><details id="strip" open></details><button class="float" id="tagbtn">Tambah tag</button><button class="float" id="me" aria-label="Posisiku">◎</button>`;
  const v=$("#view"),img=v.querySelector("img"),pts=new Map();
  img.onload=()=>{if(!T.s){T.s=Math.min(v.clientWidth/img.naturalWidth,v.clientHeight/img.naturalHeight);T.x=(v.clientWidth-img.naturalWidth*T.s)/2;T.y=(v.clientHeight-img.naturalHeight*T.s)/2}pins();draw()};
@@ -111,7 +111,7 @@ function mapView(){
   if(pts.size==1){T.x+=n[0]-o[0];T.y+=n[1]-o[1]}else{const p=[...pts].find(a=>a[0]!=e.pointerId)[1],r=v.getBoundingClientRect(),d=Math.hypot(o[0]-p[0],o[1]-p[1]);d&&zoom(Math.hypot(n[0]-p[0],n[1]-p[1])/d,(n[0]+p[0])/2-r.left,(n[1]+p[1])/2-r.top)}
   pts.set(e.pointerId,n);draw()};
  v.onwheel=e=>{e.preventDefault();const r=v.getBoundingClientRect();zoom(e.deltaY<0?1.15:.87,e.clientX-r.left,e.clientY-r.top);draw()};
- $("#back").onclick=()=>{cur=null;render()};$("#cal").onclick=calib;$("#up").onclick=()=>$("#file").click();$("#lst").onclick=mapTags;$("#tagbtn").onclick=tag;$("#me").onclick=locate;
+ $("#back").onclick=()=>{cur=null;render()};$("#cal").onclick=calib;$("#up").onclick=()=>sheets(maps.flatMap(p=>p.tags.map(t=>({p,t}))));$("#lst").onclick=mapTags;$("#tagbtn").onclick=tag;$("#me").onclick=locate;
 }
 const ingat=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||"";localStorage.setItem(k,v)}catch(e){return""}};
 function sheets(all){
