@@ -28,7 +28,7 @@ nav{display:flex;background:#2adb0b}nav button{flex:1;background:none;color:#111
 .cross:after{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;background:var(--bidik,#e3262f)}
 @media (max-width:600px){.cross{width:28px;height:28px;margin:-14px}.cross:after{left:10px;top:10px}}
 #foot:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:6px 10px}#akurasi{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:700;background:var(--bar);color:var(--tx);box-shadow:0 1px 4px #0006}#akurasi.hijau{background:#2e7d32;color:#fff}#akurasi.kuning{background:#ffca28;color:#111}#akurasi.merah{background:#c62828;color:#fff}
-.float{position:absolute;bottom:14px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
+.float{position:absolute;bottom:14px}#upm{left:16px;bottom:22px;background:var(--or);color:#111;font-weight:700;padding:13px 20px;border-radius:30px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
 #view~#me.on{background:#2979ff;color:#fff}#me{right:14px;width:50px;height:50px;border-radius:50%;background:var(--bar);font-size:24px;padding:0}
 footer{background:var(--bar);padding:10px;text-align:center;font-size:13px}
 dialog{background:var(--bar);color:var(--tx);border:0;border-radius:14px;width:min(92vw,420px);padding:16px}
@@ -104,7 +104,8 @@ function render(){
  if(cur){mapView();return}
  if(tab=="set")return setelan();
  if(tab=="maps"){h.innerHTML='<h1>Taging Swakelola</h1><button id="set" aria-label="Pengaturan">⚙︎</button>';$("#set").onclick=()=>{tab="set";render()};
-  m.innerHTML=`<div class="list">${maps.map((p,i)=>`<div class="row" data-i="${i}" tabindex="0"><img src="${p.img}" alt=""><div>${esc(p.name)}<small>${p.tags.length} tag, ${p.cal?"sudah":"belum"} dikalibrasi</small></div><button data-del="${i}">Hapus</button></div>`).join("")||'<div class="empty">Belum ada peta.<br>Tekan + untuk unggah PDF atau gambar.<br><br><button id="demo">Coba peta contoh</button></div>'}</div><button class="fab" aria-label="Unggah peta">+</button>`;
+  m.innerHTML=`<div class="list">${maps.map((p,i)=>`<div class="row" data-i="${i}" tabindex="0"><img src="${p.img}" alt=""><div>${esc(p.name)}<small>${p.tags.length} tag, ${p.cal?"sudah":"belum"} dikalibrasi</small></div><button data-del="${i}">Hapus</button></div>`).join("")||'<div class="empty">Belum ada peta.<br>Tekan + untuk unggah PDF atau gambar.<br><br><button id="demo">Coba peta contoh</button></div>'}</div><button class="float" id="upm">⬆ Upload data</button><button class="fab" aria-label="Unggah peta">+</button>`;
+  $("#upm").onclick=()=>sheets(maps.flatMap(p=>p.tags.map(t=>({p,t}))));
   m.querySelector(".fab").onclick=()=>$("#file").click();
   m.querySelectorAll(".row").forEach(r=>r.onclick=()=>validasi(maps[r.dataset.i]));
   if($("#demo"))$("#demo").onclick=demo;
