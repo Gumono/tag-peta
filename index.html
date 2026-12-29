@@ -28,7 +28,7 @@ nav{display:flex;background:#2adb0b}nav button{flex:1;background:none;color:#111
 .cross:after{content:"";position:absolute;left:19px;top:19px;width:4px;height:4px;background:var(--bidik,#e3262f)}
 @media (max-width:600px){.cross{width:28px;height:28px;margin:-14px}.cross:after{left:10px;top:10px}}
 #foot:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:6px 10px}#akurasi{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:700;background:var(--bar);color:var(--tx);box-shadow:0 1px 4px #0006}#akurasi.hijau{background:#2e7d32;color:#fff}#akurasi.kuning{background:#ffca28;color:#111}#akurasi.merah{background:#c62828;color:#fff}
-.float{position:absolute;bottom:14px}#upm{left:16px;bottom:22px;background:var(--or);color:#111;font-weight:700;padding:13px 20px;border-radius:30px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
+.float{position:absolute;bottom:14px}#tagbtn{left:50%;transform:translateX(-50%);background:var(--or);color:#111;font-weight:700;padding:13px 26px;border-radius:30px}
 #view~#me.on{background:#2979ff;color:#fff}#me{right:14px;width:50px;height:50px;border-radius:50%;background:var(--bar);font-size:24px;padding:0}
 footer{background:var(--bar);padding:10px;text-align:center;font-size:13px}
 dialog{background:var(--bar);color:var(--tx);border:0;border-radius:14px;width:min(92vw,420px);padding:16px}
@@ -61,7 +61,7 @@ function open_(){return new Promise(r=>{try{const q=indexedDB.open("tagpeta",1);
 function save(m){try{db&&db.transaction("maps","readwrite").objectStore("maps").put(m)}catch(e){msg("Penyimpanan gagal. Data hanya bertahan sampai halaman ditutup.")}}
 function msg(t){const d=$("#dlg");d.innerHTML=`<p>${esc(t)}</p><div class="act"><button class="pri">Tutup</button></div>`;d.querySelector("button").onclick=()=>d.close();d.open||d.showModal()}
 function form(html,ok){const d=$("#dlg");d.innerHTML=html+`<div class="err"></div><div class="act"><button id="no">Batal</button><button id="ok" class="pri">Simpan</button></div>`;d.open||d.showModal();$("#no").onclick=()=>d.close();$("#ok").onclick=()=>{const e=ok();e?d.querySelector(".err").textContent=e:d.close()}}
- 
+
 let pantauAkurasi=null;
 function stopAkurasi(){if(pantauAkurasi!=null)navigator.geolocation.clearWatch(pantauAkurasi);pantauAkurasi=null}
 // Kartu akurasi GPS: hijau 0-5 m, kuning di atas 5 sampai 10 m, merah di atas 10 m
@@ -74,13 +74,15 @@ const valTeks=t=>[t.kebun&&"Kebun "+t.kebun,t.afd&&"Afd "+t.afd,t.blok&&"Blok "+
 // Database blok diambil dari lembar "Database" di Google Sheets, lalu disimpan di HP agar bisa dipakai tanpa internet
 const dbBlok=()=>{try{return JSON.parse(ingat("dbBlok")||"[]")}catch(e){return[]}};
 async function ambilDatabase(url,kunci){const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kunci,aksi:"database"})})).json();
- if(!r.ok)throw new Error(r.error);if(!Array.isArray(r.data)||!r.data.length)throw new Error("Data kosong. Pasang skrip versi terbaru.");ingat("dbBlok",JSON.stringify(r.data));return r.data.length}
-function akunSheets(){const url=ingat("gsUrl"),kunci=ingat("gsKey");
- if(url.startsWith("https://script.google.com/")&&url.endsWith("/exec")&&kunci)return{url,kunci};
- msg("Isi URL aplikasi web Apps Script (berakhiran /exec) dan Kunci di Pengaturan (⚙︎ di halaman Peta saya).");return null}
-async function perbaruiDatabase(){if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google.");
- const a=akunSheets();if(!a)return;msg("Mengambil database…");
- try{const n=await ambilDatabase(a.url,a.kunci);if(!cur&&tab=="set")setelan();msg(`${n} blok tersimpan di HP.`)}catch(e){msg(`Database belum terambil. (${e.message})`)}}
+ if(!r.ok)throw new Error(r.error);if(!Array.isArray(r.data)||!r.data.length)throw new Error("Data blok kosong. Unggah daftar blok di halaman admin.");ingat("dbBlok",JSON.stringify(r.data));return r.data.length}
+function perbaruiDatabase(){if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke server.");
+ form(`<b>Ambil database blok</b><label>URL server<input id="gu" value="${esc(ingat("gsUrl"))}"></label><label>Kunci<input id="gk" type="password" value="${esc(ingat("gsKey"))}"></label>`,()=>{
+  const url=$("#gu").value.trim(),kunci=$("#gk").value;
+  if(!url.startsWith("https://")||!url.endsWith("/exec"))return"URL harus berawalan https:// dan berakhiran /exec.";
+  if(!kunci)return"Isi kunci yang sama dengan di server.";
+  ingat("gsUrl",url);ingat("gsKey",kunci);
+  setTimeout(async()=>{msg("Mengambil database…");try{msg(`${await ambilDatabase(url,kunci)} blok tersimpan di HP.`)}catch(e){msg(`Database belum terambil. (${e.message})`)}})});
+ $("#ok").textContent="Ambil"}
 function validasi(p,manual){const v=p.val||{},db=manual?[]:dbBlok(),isi=(id,l,x)=>`<label>${l}<input id="${id}" value="${esc(x||"")}" autocomplete="off"></label>`,pil=(id,l)=>`<label>${l}<select id="${id}"></select></label>`;
  form(`<b>Validasi peta</b><p>${esc(p.name)}</p>${db.length?pil("vk","Kebun")+pil("va","Afd")+pil("vb","Nama blok")+'<button id="vm">Ketik manual</button>':isi("vk","Kebun",v.kebun)+isi("va","Afd",v.afd)+isi("vb","Nama blok",v.blok)+(manual?"":'<button id="vd">Ambil daftar kebun dari database</button>')}`,()=>{
   const kebun=$("#vk").value.trim(),afd=$("#va").value.trim(),blok=$("#vb").value.trim();
@@ -102,8 +104,7 @@ function render(){
  if(cur){mapView();return}
  if(tab=="set")return setelan();
  if(tab=="maps"){h.innerHTML='<h1>Taging Swakelola</h1><button id="set" aria-label="Pengaturan">⚙︎</button>';$("#set").onclick=()=>{tab="set";render()};
-  m.innerHTML=`<div class="list">${maps.map((p,i)=>`<div class="row" data-i="${i}" tabindex="0"><img src="${p.img}" alt=""><div>${esc(p.name)}<small>${p.tags.length} tag, ${p.cal?"sudah":"belum"} dikalibrasi</small></div><button data-del="${i}">Hapus</button></div>`).join("")||'<div class="empty">Belum ada peta.<br>Tekan + untuk unggah PDF atau gambar.<br><br><button id="demo">Coba peta contoh</button></div>'}</div><button class="float" id="upm">⬆ Upload data</button><button class="fab" aria-label="Unggah peta">+</button>`;
-  $("#upm").onclick=()=>sheets(maps.flatMap(p=>p.tags.map(t=>({p,t}))));
+  m.innerHTML=`<div class="list">${maps.map((p,i)=>`<div class="row" data-i="${i}" tabindex="0"><img src="${p.img}" alt=""><div>${esc(p.name)}<small>${p.tags.length} tag, ${p.cal?"sudah":"belum"} dikalibrasi</small></div><button data-del="${i}">Hapus</button></div>`).join("")||'<div class="empty">Belum ada peta.<br>Tekan + untuk unggah PDF atau gambar.<br><br><button id="demo">Coba peta contoh</button></div>'}</div><button class="fab" aria-label="Unggah peta">+</button>`;
   m.querySelector(".fab").onclick=()=>$("#file").click();
   m.querySelectorAll(".row").forEach(r=>r.onclick=()=>validasi(maps[r.dataset.i]));
   if($("#demo"))$("#demo").onclick=demo;
@@ -162,16 +163,21 @@ function tandaiHapus(p,tags){const url=ingat("gsUrl"),kunci=ingat("gsKey");if(!u
  if(window.Android&&Android.antre){daftar.forEach(a=>Android.antre(a.id,url,JSON.stringify({kunci,aksi:"hapus",...a})));Android.mulaiUnggah();return}
  ingat("hapusAntre",JSON.stringify([...antreanHapus(),...daftar]));kirimHapus()}
 function sheets(all){
- if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke Google. Gunakan berkas tag-peta-sheets.html yang dibuka lewat hosting sendiri, misalnya GitHub Pages.");
+ if(window.claude)return msg("Tampilan artefak ini tidak bisa terhubung ke server. Gunakan berkas tag-peta-sheets.html yang dibuka lewat hosting sendiri, misalnya GitHub Pages.");
  if(!all.length)return msg("Belum ada tag untuk dikirim.");
- const a=akunSheets();if(!a)return;kirimHapus();kirim(a.url,a.kunci,all)}
+ form(`<b>Kirim tag ke server</b><p>Hanya tag yang belum terunggah yang dikirim.</p><label>URL server<input id="gu" value="${esc(ingat("gsUrl")||"")}"></label><label>Kunci<input id="gk" type="password" value="${esc(ingat("gsKey")||"")}"></label>`,()=>{
+  const url=$("#gu").value.trim(),kunci=$("#gk").value;
+  if(!url.startsWith("https://")||!url.endsWith("/exec"))return"URL harus berawalan https:// dan berakhiran /exec.";
+  if(!kunci)return"Isi kunci yang sama dengan di server.";
+  ingat("gsUrl",url);ingat("gsKey",kunci);setTimeout(()=>{kirimHapus();kirim(url,kunci,all)})});
+ $("#ok").textContent="Kirim"}
 const idTag=(p,t)=>p.id+"_"+Date.parse(t.time);
 const dataTag=async(kunci,p,t)=>JSON.stringify({kunci,id:idTag(p,t),peta:p.name,kebun:t.kebun||"",afd:t.afd||"",blok:t.blok||"",kategori:t.cat,catatan:t.note,lat:t.lat||"",lon:t.lon||"",waktu:t.time,kondisi:t.jarak==null?"Jarak tidak tercatat":`Dalam radius ${BATAS_M/1000} km (jarak ${t.jarak} m dari posisi)`,foto:t.photo,kecil:t.photo?await shrink(t.photo,999):""});
 // APK baru: tag dimasukkan antrean, lalu dikirim layanan Android walau pindah aplikasi
 async function antrekan(url,kunci,all){let n=0;
  try{for(const{p,t}of all){msg(`Menyiapkan ${n+1} dari ${all.length}… Jangan pindah aplikasi dulu.`);
    if(!Android.antre(idTag(p,t),url,await dataTag(kunci,p,t)))throw new Error("memori HP penuh?");n++}
-  Android.mulaiUnggah();msg(`${n} tag sedang dikirim di latar belakang. Anda boleh pindah aplikasi. Cek hasilnya di Google Sheets.`)}
+  Android.mulaiUnggah();msg(`${n} tag sedang dikirim di latar belakang. Anda boleh pindah aplikasi. Cek hasilnya di halaman admin.`)}
  catch(e){n&&Android.mulaiUnggah();msg(`Hanya ${n} dari ${all.length} tag yang masuk antrean. Coba lagi. (${e.message})`)}}
 // Tanyakan ke Sheets tag mana yang sudah ada agar tidak dikirim ulang. Tanpa internet, pakai catatan terakhir
 // Kunci dikirim sebagai kunciCek supaya skrip lama menolaknya dan tidak membuat baris kosong
@@ -182,12 +188,12 @@ async function belumTerkirim(url,kunci,all){
  return all.filter(x=>!x.t.terkirim)}
 async function kirim(url,kunci,semua){let n=0;
  const all=await belumTerkirim(url,kunci,semua);
- if(!all.length)return msg(`Semua ${semua.length} tag sudah ada di Google Sheets.`);
+ if(!all.length)return msg(`Semua ${semua.length} tag sudah ada di server.`);
  if(window.Android&&Android.antre)return antrekan(url,kunci,all);
  try{for(const{p,t}of all){msg(`Mengirim ${n+1} dari ${all.length}…`);
    const r=await(await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:await dataTag(kunci,p,t)})).json();
    if(!r.ok)throw new Error(r.error);t.terkirim=true;save(p);n++}
-  msg(`${n} tag sudah ada di Google Sheets.`)}
+  msg(`${n} tag sudah ada di server.`)}
  catch(e){msg(`Terkirim ${n} dari ${all.length} tag. Periksa internet, URL, dan kunci, lalu kirim lagi. (${e.message})`)}}
 const gelap=matchMedia("(prefers-color-scheme: dark)");
 function terapkan(){const t=ingat("tema")||"gelap",r=document.documentElement;r.classList.toggle("terang",t=="terang"||(t=="sistem"&&!gelap.matches));r.style.setProperty("--bidik",ingat("bidik")||"#e3262f")}
@@ -198,8 +204,7 @@ const ikon=(p,c)=>`<svg viewBox="0 0 24 24"><path d="${p}" fill="${esc(c)}"/></s
 const pilih=(k,judul,c)=>`<div class="pilih">${judul}<div>${Object.entries(S).map(([v,[n,p]])=>`<button data-k="${k}" data-v="${v}" class="${(S[ingat(k)]?ingat(k):"bulat")==v?"on":""}">${ikon(p,c)}${n}</button>`).join("")}</div></div>`;
 function setelan(){const t=ingat("tema")||"gelap";
  $("#head").innerHTML='<button id="back" aria-label="Kembali">←</button><h1>Pengaturan</h1>';
- $("#main").innerHTML=`<div class="list set"><label>URL aplikasi web Apps Script<small>Untuk upload data dan database blok</small><input id="gu" inputmode="url" autocomplete="off" value="${esc(ingat("gsUrl"))}"></label><label>Kunci<small>Sama dengan KUNCI di skrip</small><input id="gk" type="password" value="${esc(ingat("gsKey"))}"></label><label>Database blok<small>${dbBlok().length} blok tersimpan di HP</small><button id="dbb">Ambil / perbarui database</button></label><label>Gunakan tema<select id="tema">${[["gelap","Gelap"],["terang","Terang"],["sistem","Pengaturan sistem"]].map(([v,n])=>`<option value="${v}"${v==t?" selected":""}>${n}</option>`).join("")}</select></label><label>Warna tanda bidik<small>Lingkaran di tengah peta</small><input type="color" id="bidik" value="${esc(ingat("bidik")||"#e3262f")}"></label><label>Warna lokasi saat ini<small>Titik posisi Anda di peta</small><input type="color" id="lok" value="${esc(ingat("lok")||"#2979ff")}"></label>${pilih("bentuk","Lambang tag","#4caf50")}${pilih("bentukLok","Lambang lokasi saat ini",ingat("lok")||"#2979ff")}<label>Getarkan saat diketuk<small>Getar singkat saat tombol ditekan, jika perangkat mendukung</small><input type="checkbox" id="getar"${ingat("getar")=="1"?" checked":""}></label></div>`;
- $("#gu").oninput=e=>ingat("gsUrl",e.target.value.trim());$("#gk").oninput=e=>ingat("gsKey",e.target.value);
+ $("#main").innerHTML=`<div class="list set"><label>Database blok<small>${dbBlok().length} blok tersimpan di HP</small><button id="dbb">Ambil / perbarui database</button></label><label>Gunakan tema<select id="tema">${[["gelap","Gelap"],["terang","Terang"],["sistem","Pengaturan sistem"]].map(([v,n])=>`<option value="${v}"${v==t?" selected":""}>${n}</option>`).join("")}</select></label><label>Warna tanda bidik<small>Lingkaran di tengah peta</small><input type="color" id="bidik" value="${esc(ingat("bidik")||"#e3262f")}"></label><label>Warna lokasi saat ini<small>Titik posisi Anda di peta</small><input type="color" id="lok" value="${esc(ingat("lok")||"#2979ff")}"></label>${pilih("bentuk","Lambang tag","#4caf50")}${pilih("bentukLok","Lambang lokasi saat ini",ingat("lok")||"#2979ff")}<label>Getarkan saat diketuk<small>Getar singkat saat tombol ditekan, jika perangkat mendukung</small><input type="checkbox" id="getar"${ingat("getar")=="1"?" checked":""}></label></div>`;
  $("#back").onclick=()=>{tab="maps";render()};$("#dbb").onclick=e=>{e.preventDefault();perbaruiDatabase()};
  document.querySelectorAll(".pilih button").forEach(b=>b.onclick=()=>{ingat(b.dataset.k,b.dataset.v);b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x==b))});
  ["tema","bidik","lok","getar"].forEach(k=>$("#"+k).onchange=e=>{ingat(k,k=="getar"?(e.target.checked?"1":"0"):e.target.value);terapkan();if(k=="lok")document.querySelectorAll('[data-k="bentukLok"] path').forEach(p=>p.setAttribute("fill",e.target.value))})}
@@ -286,4 +291,3 @@ kirimHapus();addEventListener("online",kirimHapus);
 open_().then(d=>{db=d;if(!d)return render();const q=d.transaction("maps").objectStore("maps").getAll();q.onsuccess=()=>{maps=q.result.reverse();render()};q.onerror=render});
 if(!window.claude&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
- 
